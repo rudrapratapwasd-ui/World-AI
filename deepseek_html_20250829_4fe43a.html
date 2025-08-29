@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WORLD AI - Virtual Assistant</title>
+  <style>
+    /* ====== ROOT THEME ====== */
+    :root {
+      --bg-1: #0e0f14;
+      --bg-2: #151726;
+      --glass: rgba(255, 255, 255, .06);
+      --stroke: rgba(0, 255, 255, .22);
+      --text: #eaf6ff;
+      --muted: #9fb3c8;
+      --neon: #00fff0;
+      --accent: #ff3ec8;
+      --radius: 18px;
+      --shadow: 0 0 24px rgba(0, 255, 255, .15), inset 0 0 0 1px rgba(255, 255, 255, .05);
+    }
+
+    /* Page background */
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      background:
+        radial-gradient(1200px 600px at 10% 10%, rgba(0,255,255,.06), transparent 60%),
+        radial-gradient(900px 500px at 90% 20%, rgba(255,0,180,.06), transparent 60%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ====== LAYOUT WRAPPER ====== */
+    .ai-ui {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: 1.2fr 1.8fr;
+      grid-template-areas: "chat iframe";
+      height: calc(100vh - 100px);
+      flex: 1;
+    }
+
+    /* Stack on mobile */
+    @media (max-width: 900px){
+      .ai-ui{
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "chat"
+          "iframe";
+        height: auto;
+      }
+    }
+
+    /* ====== CHAT PANEL ====== */
+    .chat-panel{
+      grid-area: chat;
+      display: flex;
+      flex-direction: column;
+      background: var(--glass);
+      backdrop-filter: saturate(140%) blur(10px);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Chat header */
+    .chat-header{
+      padding: 14px 16px;
+      letter-spacing: .4px;
+      font-weight: 600;
+      color: var(--neon);
+      border-bottom: 1px solid rgba(255, 255, 255, .06);
+      background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-img {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--neon);
+      background: linear-gradient(135deg, var(--neon), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    /* Scroll area for messages */
+    .chat-body{
+      padding: 16px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    /* Nice scrollbars */
+    .chat-body::-webkit-scrollbar{ width: 10px; }
+    .chat-body::-webkit-scrollbar-track{ background: transparent; }
+    .chat-body::-webkit-scrollbar-thumb{
+      background: linear-gradient(var(--neon), var(--accent));
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      opacity: .8;
+    }
+
+    /* Message bubble base */
+    .message{
+      max-width: 90%;
+      width: fit-content;
+      line-height: 1.45;
+      font-size: 15px;
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, .08);
+      background: rgba(255, 255, 255, .04);
+      position: relative;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, .25);
+    }
+
+    /* AI message styles (left) */
+    .message.ai{
+      align-self: flex-start;
+      border-color: rgba(0, 255, 255, .25);
+      background: linear-gradient(180deg, rgba(0, 255, 255, .08), rgba(255, 255, 255, .02));
+    }
+    .message.ai::before{
+      content: "🤖";
+      position: absolute;
+      left: -36px;
+      top: 8px;
+      font-size: 18px;
+      opacity: .9;
+    }
+
+    /* User message style */
+    .message.user{
+      align-self: flex-end;
+      border-color: rgba(255, 62, 200, .25);
+      background: linear-gradient(180deg, rgba(255, 62, 200, .10), rgba(255, 255, 255, .02));
+    }
+    .message.user::before{
+      content: "🧑";
+      position: absolute;
+      right: -36px;
+      top: 8px;
+      font-size: 18px;
+      opacity: .9;
+    }
+
+    /* Input area */
+    .input-area {
+      padding: 16px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid rgba(255, 255, 255, .06);
+      background: rgba(0, 0, 0, .1);
+    }
+
+    .input {
+      flex: 1;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--stroke);
+      background: rgba(0, 0, 0, .2);
+      color: var(--text);
+      padding: 0 12px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .input:focus {
+      box-shadow: 0 0 0 2px rgba(0, 255, 255, .3);
+    }
+
+    .sendBtn, .talk {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, var(--neon), var(--accent));
+      color: #000;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .sendBtn:hover, .talk:hover {
+      box-shadow: 0 0 12px var(--neon);
+      transform: scale(1.05);
+    }
+
+    /* ====== IFRAME PANEL ====== */
+    .iframe-panel{
+      grid-area: iframe;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .iframe-shell{
+      flex: 1 1 auto;
+      background: var(--glass);
+      backdrop-filter: saturate(140%) blur(10px);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Actual iframe takes full area */
+    .iframe-shell iframe{
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: calc(var(--radius) - 2px);
+    }
+
+    /* Copyright */
+    .copyright {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Animation for new messages */
+    @keyframes glow{
+      0%{ box-shadow: 0 0 0 rgba(0, 255, 255, 0); }
+      50%{ box-shadow: 0 0 28px rgba(0, 255, 255, .35); }
+      100%{ box-shadow: 0 0 0 rgba(0, 255, 255, 0); }
+    }
+
+    .message.ai.latest{
+      animation: glow 2.2s ease-in-out 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="ai-ui">
+    <!-- Chat Panel -->
+    <div class="chat-panel">
+      <div class="chat-header">
+        <div class="logo-img">AI</div>
+        <span>WORLD AI</span>
+      </div>
+      <div class="chat-body" id="chatBody">
+        <div class="message ai latest">
+          Initializing WORLD AI
+        </div>
+      </div>
+      <div class="input-area">
+        <input id="chatInput" class="input" placeholder="Type or speak a command..." />
+        <button class="sendBtn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        <button class="talk" id="talkBtn"><i class="fas fa-microphone-alt"></i></button>
+      </div>
+    </div>
+
+    <!-- Iframe Panel -->
+    <div class="iframe-panel">
+      <div class="iframe-shell">
+        <iframe id="mainFrame"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <div class="copyright">
+    &copy; 2023 Ansh Organization. All rights reserved.
+  </div>
+
+  <!-- FontAwesome -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/js/all.min.js"></script>
+  
+  <script>
+    // App functionality
+    const talkBtn = document.getElementById('talkBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const chatInput = document.getElementById('chatInput');
+    const chatBody = document.getElementById('chatBody');
+    const frame = document.getElementById('mainFrame');
+
+    function addMessage(text, isUser = false) {
+      const messageDiv = document.createElement('div');
+      messageDiv.classList.add('message');
+      messageDiv.classList.add(isUser ? 'user' : 'ai');
+      
+      // Remove 'latest' class from all messages
+      document.querySelectorAll('.message').forEach(msg => {
+        msg.classList.remove('latest');
+      });
+      
+      // Add 'latest' class to AI messages only
+      if (!isUser) {
+        messageDiv.classList.add('latest');
+      }
+      
+      messageDiv.innerHTML = text;
+      chatBody.appendChild(messageDiv);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    function speak(txt) {
+      const u = new SpeechSynthesisUtterance(txt);
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }
+
+    function wishMe() {
+      let h = new Date().getHours();
+      if (h < 12) return "Good Morning Boss";
+      else if (h < 17) return "Good Afternoon";
+      else return "Good Evening";
+    }
+
+    // Initialize with welcome message
+    window.addEventListener('load', () => {
+      speak("Initializing WORLD AI");
+      setTimeout(() => {
+        const greeting = wishMe();
+        addMessage(greeting);
+        speak(greeting);
+      }, 800);
+    });
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.onresult = (e) => {
+        processMessage(e.results[0][0].transcript.toLowerCase());
+      };
+    } else {
+      talkBtn.disabled = true;
+      talkBtn.title = "Speech recognition not supported";
+    }
+
+    talkBtn.onclick = () => {
+      if (recognition) {
+        addMessage("🎤 Listening...", false);
+        recognition.start();
+      }
+    };
+    
+    sendBtn.onclick = () => {
+      let msg = chatInput.value.trim();
+      if (msg) {
+        addMessage(msg, true);
+        processMessage(msg.toLowerCase());
+        chatInput.value = "";
+      }
+    };
+    
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        sendBtn.click();
+      }
+    });
+
+    function processMessage(msg) {
+      // ✅ Conversational responses
+      if (msg.includes("hello") || msg.includes("hi") || msg.includes("hey")) {
+        const responses = ["Hello there!", "Hi! How can I help you?", "Hey! What can I do for you?"];
+        const response = responses[Math.floor(Math.random() * responses.length)];
+        addMessage(response);
+        speak(response);
+        return;
+      }
+      
+      if (msg.includes("how are you") || msg.includes("kaise ho") || msg.includes("tum kaise ho")) {
+        const responses = ["I'm functioning perfectly, thank you for asking!", "I'm doing great! How about you?", "All systems operational. How can I assist you?"];
+        const response = responses[Math.floor(Math.random() * responses.length)];
+        addMessage(response);
+        speak(response);
+        return;
+      }
+      
+      if (msg.includes("your day") || msg.includes("tumhara din") || msg.includes("accha hai")) {
+        const responses = ["My day is going well, thank you for asking!", "As an AI, every day is productive for me!", "It's been great so far. How's your day going?"];
+        const response = responses[Math.floor(Math.random() * responses.length)];
+        addMessage(response);
+        speak(response);
+        return;
+      }
+      
+      if (msg.includes("thank you") || msg.includes("thanks") || msg.includes("shukriya")) {
+        const responses = ["You're welcome!", "Happy to help!", "Anytime!"];
+        const response = responses[Math.floor(Math.random() * responses.length)];
+        addMessage(response);
+        speak(response);
+        return;
+      }
+      
+      if (msg.includes("what is your name") || msg.includes("who are you") || msg.includes("tum kaun ho")) {
+        const response = "I am WORLD AI, your virtual assistant";
+        addMessage(response);
+        speak(response);
+        return;
+      }
+
+      // ✅ Open any website with "open [website]" command
+      if (msg.startsWith("open ")) {
+        let website = msg.substring(5).trim();
+        
+        // Handle specific known websites
+        if (website.includes("youtube")) {
+          if (website.includes("search")) {
+            let q = website.split("search")[1].trim();
+            if (q) {
+              speak("Searching YouTube for " + q);
+              addMessage(`Searching YouTube for "${q}"`);
+              window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank");
+            }
+          } else {
+            speak("Opening YouTube");
+            addMessage("Opening YouTube in new tab");
+            window.open("https://www.youtube.com", "_blank");
+          }
+          return;
+        }
+        
+        if (website.includes("google")) {
+          speak("Opening Google");
+          addMessage("Opening Google in new tab");
+          window.open("https://www.google.com", "_blank");
+          return;
+        }
+        
+        if (website.includes("deepseek")) {
+          speak("Opening DeepSeek");
+          addMessage("Opening DeepSeek in new tab");
+          window.open("https://chat.deepseek.com", "_blank");
+          return;
+        }
+        
+        if (website.includes("chatgpt")) {
+          speak("Opening ChatGPT");
+          addMessage("Opening ChatGPT in new tab");
+          window.open("https://chat.openai.com", "_blank");
+          return;
+        }
+        
+        if (website.includes("instagram")) {
+          speak("Opening Instagram");
+          addMessage("Opening Instagram in new tab");
+          window.open("https://www.instagram.com", "_blank");
+          return;
+        }
+        
+        // Generic website opening
+        let url;
+        if (!website.startsWith("http://") && !website.startsWith("https://")) {
+          // Check if it's a common domain that needs www
+          if (!website.includes(".")) {
+            website = website + ".com";
+          }
+          
+          // Try to construct a proper URL
+          if (!website.startsWith("www.")) {
+            website = "www." + website;
+          }
+          
+          url = "https://" + website;
+        } else {
+          url = website;
+        }
+        
+        try {
+          // Try to open the website in the iframe first
+          frame.src = url;
+          addMessage(`Opening ${website}`);
+          speak(`Opening ${website}`);
+        } catch (e) {
+          // If that fails, try to open in a new tab
+          addMessage(`Could not open ${website} directly. Trying in a new tab.`);
+          speak(`Could not open ${website} directly. Trying in a new tab.`);
+          window.open(url, "_blank");
+        }
+        return;
+      }
+
+      // ✅ YouTube with optional search (opens in new tab)
+      if (msg.includes("open youtube")) {
+        if (msg.includes("search")) {
+          let q = msg.split("search")[1].trim();
+          if (q) {
+            speak("Searching YouTube for " + q);
+            addMessage(`Searching YouTube for "${q}"`);
+            window.open("https://www.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank");
+          }
+        } else {
+          speak("Opening YouTube");
+          addMessage("Opening YouTube in new tab");
+          window.open("https://www.youtube.com", "_blank");
+        }
+        return;
+      }
+
+      // ✅ Google, DeepSeek, ChatGPT, Instagram (open in new tabs)
+      if (msg.includes("open google")) {
+        speak("Opening Google");
+        addMessage("Opening Google in new tab");
+        window.open("https://www.google.com", "_blank");
+        return;
+      }
+      
+      if (msg.includes("open deepseek")) {
+        speak("Opening DeepSeek");
+        addMessage("Opening DeepSeek in new tab");
+        window.open("https://chat.deepseek.com", "_blank");
+        return;
+      }
+      
+      if (msg.includes("open chatgpt")) {
+        speak("Opening ChatGPT");
+        addMessage("Opening ChatGPT in new tab");
+        window.open("https://chat.openai.com", "_blank");
+        return;
+      }
+      
+      if (msg.includes("open instagram")) {
+        speak("Opening Instagram");
+        addMessage("Opening Instagram in new tab");
+        window.open("https://www.instagram.com", "_blank");
+        return;
+      }
+
+      // ✅ Wikipedia queries → Open in iframe
+      if (msg.startsWith("tell me about") || msg.startsWith("who is") || msg.startsWith("what is") || msg.startsWith("about ")) {
+        let q = msg.replace("tell me about", "").replace("who is", "").replace("what is", "").replace("about", "").trim();
+        if (q) {
+          speak("Here is what I found about " + q);
+          addMessage(`Searching Wikipedia for "${q}"`);
+          frame.src = "https://en.wikipedia.org/wiki/" + encodeURIComponent(q);
+        }
+        return;
+      }
+
+      // ✅ Time & Date
+      if (msg.includes("time")) {
+        let t = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        addMessage("Current time: " + t);
+        speak("The time is " + t);
+        return;
+      }
+      
+      if (msg.includes("date")) {
+        let d = new Date().toLocaleDateString();
+        addMessage("Today's date: " + d);
+        speak("Today is " + d);
+        return;
+      }
+
+      // Default → Google Search inside iframe
+      frame.src = "https://www.google.com/search?q=" + encodeURIComponent(msg) + "&igu=1";
+      addMessage(`Searching for "${msg}"`);
+      speak("Searching Google for " + msg);
+    }
+  </script>
+</body>
+</html>

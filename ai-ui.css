@@ -1,0 +1,204 @@
+/* ====== ROOT THEME ====== */
+:root{
+  --bg-1:#0e0f14;
+  --bg-2:#151726;
+  --glass:rgba(255,255,255,.06);
+  --stroke:rgba(0,255,255,.22);
+  --text:#eaf6ff;
+  --muted:#9fb3c8;
+  --neon:#00fff0;
+  --accent:#ff3ec8;
+  --radius:18px;
+  --shadow:0 0 24px rgba(0,255,255,.15), inset 0 0 0 1px rgba(255,255,255,.05);
+}
+
+/* Page background (optional) */
+.ai-ui-page {
+  min-height:100vh;
+  margin:0;
+  padding:24px;
+  background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(0,255,255,.06), transparent 60%),
+    radial-gradient(900px 500px at 90% 20%, rgba(255,0,180,.06), transparent 60%),
+    linear-gradient(135deg, var(--bg-1), var(--bg-2));
+  color:var(--text);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,"Helvetica Neue",Arial,sans-serif;
+}
+
+/* ====== LAYOUT WRAPPER ====== */
+.ai-ui {
+  display:grid;
+  gap:18px;
+  grid-template-columns: 1.2fr 1.8fr;   /* chat | iframe */
+  grid-template-areas: "chat iframe";
+  height: calc(100vh - 48px);
+}
+
+/* Stack on mobile */
+@media (max-width: 900px){
+  .ai-ui{
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "chat"
+      "iframe";
+    height: auto;
+  }
+}
+
+/* ====== CHAT PANEL ====== */
+.chat-panel{
+  grid-area: chat;
+  display:flex;
+  flex-direction:column;
+  background:var(--glass);
+  backdrop-filter:saturate(140%) blur(10px);
+  border:1px solid var(--stroke);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+
+/* Chat header (optional title) */
+.chat-header{
+  padding:14px 16px;
+  letter-spacing:.4px;
+  font-weight:600;
+  color:var(--neon);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  background:linear-gradient(180deg, rgba(255,255,255,.05), transparent);
+}
+
+/* Scroll area for messages */
+.chat-body{
+  padding:16px;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+/* Nice scrollbars */
+.chat-body::-webkit-scrollbar{ width:10px; }
+.chat-body::-webkit-scrollbar-track{ background:transparent; }
+.chat-body::-webkit-scrollbar-thumb{
+  background:linear-gradient(var(--neon), var(--accent));
+  border-radius:999px;
+  border:2px solid transparent;
+  background-clip:padding-box;
+  opacity:.8;
+}
+
+/* Message bubble base */
+.message{
+  max-width:90%;
+  width:fit-content;
+  line-height:1.45;
+  font-size:15px;
+  color:var(--text);
+  padding:12px 14px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,.08);
+  background:rgba(255,255,255,.04);
+  position:relative;
+  box-shadow:0 6px 14px rgba(0,0,0,.25);
+}
+
+/* AI message styles (left) */
+.message.ai{
+  align-self:flex-start;
+  border-color: rgba(0,255,255,.25);
+  background:
+    linear-gradient(180deg, rgba(0,255,255,.08), rgba(255,255,255,.02));
+}
+.message.ai::before{
+  content:"🤖";
+  position:absolute;
+  left:-36px;
+  top:8px;
+  font-size:18px;
+  opacity:.9;
+}
+
+/* (Optional) user style, in case you show it later */
+.message.user{
+  align-self:flex-end;
+  border-color: rgba(255,62,200,.25);
+  background:
+    linear-gradient(180deg, rgba(255,62,200,.10), rgba(255,255,255,.02));
+}
+.message.user::before{
+  content:"🧑";
+  position:absolute;
+  right:-36px;
+  top:8px;
+  font-size:18px;
+  opacity:.9;
+}
+
+/* Timestamp / tiny meta */
+.msg-meta{
+  display:block;
+  margin-top:6px;
+  font-size:12px;
+  color:var(--muted);
+}
+
+/* Subtle glow pulse for latest AI message (optional) */
+.message.ai.latest{
+  animation:glow 2.2s ease-in-out 1;
+}
+@keyframes glow{
+  0%{ box-shadow:0 0 0 rgba(0,255,255,0); }
+  50%{ box-shadow:0 0 28px rgba(0,255,255,.35); }
+  100%{ box-shadow:0 0 0 rgba(0,255,255,0); }
+}
+
+/* ====== IFRAME PANEL ====== */
+.iframe-panel{
+  grid-area: iframe;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.iframe-shell{
+  flex:1 1 auto;
+  background:var(--glass);
+  backdrop-filter:saturate(140%) blur(10px);
+  border:1px solid var(--stroke);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+  position:relative;
+}
+
+/* Optional top bar/title for iframe */
+.iframe-header{
+  position:absolute;
+  left:12px; right:12px; top:10px;
+  height:34px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0 10px;
+  background:rgba(0,0,0,.25);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:12px;
+  color:var(--muted);
+  pointer-events:none; /* purely decorative */
+}
+
+/* Actual iframe takes full area */
+.iframe-shell iframe{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  border:0;
+  border-radius:calc(var(--radius) - 2px);
+}
+
+/* ====== UTILS ====== */
+.glow-sep{
+  height:1px;
+  background:linear-gradient(90deg, transparent, rgba(0,255,255,.35), transparent);
